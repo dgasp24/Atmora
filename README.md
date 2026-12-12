@@ -16,7 +16,7 @@ The application aims to feature a modern, dark, aurora-inspired interface.
 
 | Version | Milestone | Planned Features | Status |
 |---|---|---|---|
-| v0.1 | Project Foundation | Project structure, API integration, data models | Planned |
+| v0.1 | Project Foundation | Project structure, API integration, data models | In Progress |
 | v0.2 | Core Weather | Current conditions, forecasts, location search | Planned |
 | v0.3 | User Interface | Dashboard, weather cards, graphs, theme | Planned |
 | v0.4 | Radar & Maps | Interactive radar, satellite imagery, weather alerts | Planned |
