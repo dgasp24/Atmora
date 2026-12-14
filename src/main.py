@@ -1,3 +1,7 @@
+from src.services.WeatherService import loadForecast
 
-for i in range(3):
-    print("ATMORA! WEATHER APP")
+hourlyForecast = loadForecast()
+
+for i in range(len(hourlyForecast)):
+    print(hourlyForecast[i])
+
