@@ -7,6 +7,7 @@ class HourlyForecast:
     apparent_temperature: float
     precipitation: float
     pressure: float
+    weatherCode: int
     windSpeed: float
     windDirection: float
     windGustSpeed: float
