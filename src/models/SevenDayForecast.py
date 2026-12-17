@@ -2,34 +2,36 @@ from dataclasses import dataclass
 
 
 @dataclass
-class CurrentWeather:
+class SevenDayForecast:
     day: str
-    max_temperature: float
-    min_temperature: float
-    precipitation: float
-    pressure: float
     weatherCode: int
-    avg_windSpeed: float
-    avg_windDirection: float
-    avg_windGustSpeed: float
+    maxTemperature: float
+    minTemperature: float
+    maxFeelsLike: float
+    minFeelsLike: float
+    avgPrecipitation: float
+    pressure: float
+    maxWindSpeed: float
+    maxWindGustSpeed: float
+    windDirection: float
 
-    def getTime(self):
-        return self.time
-
-    def getTemperature(self):
-        return self.temperature
-
-    def getPrecipitation(self):
-        return self.precipitation
-
+    def getDay(self):
+        return self.day
+    def getMaxTemperature(self):
+        return self.maxTemperature
+    def getMinTemperature(self):
+        return self.minTemperature
+    def getMaxFeelsLike(self):
+        return self.maxFeelsLike
+    def getMinFeelsLike(self):
+        return self.minFeelsLike
+    def getAvgPrecipitation(self):
+        return self.avgPrecipitation
     def getPressure(self):
         return self.pressure
-
-    def getWindSpeed(self):
-        return self.windSpeed
-
+    def getMaxWindSpeed(self):
+        return self.maxWindSpeed
     def getWindDirection(self):
         return self.windDirection
-
-    def getWindGustSpeed(self):
-        return self.windGustSpeed
+    def getMaxWindGustSpeed(self):
+        return self.maxWindGustSpeed

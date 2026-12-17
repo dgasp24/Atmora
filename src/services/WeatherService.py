@@ -1,6 +1,11 @@
-from src.api.OpenMeteoWX import grabCurrentWeatherData, grabHourlyWeatherData
+from src.api.OpenMeteoWX import (
+    grabCurrentWeatherData,
+    grabHourlyWeatherData,
+    grabSevenDayForecast,
+)
 from src.models.CurrentWeather import CurrentWeather
 from src.models.HourlyForecast import HourlyForecast
+from src.models.SevenDayForecast import SevenDayForecast
 
 
 def loadCurrentWeather() -> CurrentWeather:
@@ -8,7 +13,10 @@ def loadCurrentWeather() -> CurrentWeather:
     return currentWeather
 
 
-
-def loadForecast() -> list[HourlyForecast]:
+def loadHourlyForecast() -> list[HourlyForecast]:
     hourlyForecast = grabHourlyWeatherData()
     return hourlyForecast
+
+def loadSevenDayForecast() -> list[SevenDayForecast]:
+    sevenDayForecast = grabSevenDayForecast()
+    return sevenDayForecast
