@@ -1,0 +1,3 @@
+class WeatherAPIError(Exception):
+    pass
+

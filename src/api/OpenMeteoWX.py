@@ -2,6 +2,7 @@ from typing import Any
 
 import requests
 
+from exceptions.WeatherAPIError import WeatherAPIError
 from src.models.CurrentWeather import CurrentWeather
 from src.models.HourlyForecast import HourlyForecast
 from src.models.SevenDayForecast import SevenDayForecast
@@ -56,13 +57,13 @@ def requestWeatherData() -> Any | None:
         weather_data = responses.json()
         return weather_data
     except requests.exceptions.HTTPError as e:
-        print(f"Unable to load data: {e}")
+        raise WeatherAPIError("Weather API returned an unsuccessful response.") from e
     except requests.exceptions.Timeout as e:
-        print(f"Data took too long to load: {e}")
+        raise WeatherAPIError("Request took too long to receive") from e
     except requests.exceptions.ConnectionError as e:
-        print(f"Connection error: {e}")
+        raise WeatherAPIError("Internet connection error") from e
     except requests.exceptions.RequestException as e:
-        print(f"Request error: {e}")
+        raise WeatherAPIError("Unexpected Error") from e
 
 
 
