@@ -2,7 +2,7 @@ from typing import Any
 
 import requests
 
-from exceptions.WeatherAPIError import WeatherAPIError
+from src.exceptions.WeatherAPIError import WeatherAPIError
 from src.models.CurrentWeather import CurrentWeather
 from src.models.HourlyForecast import HourlyForecast
 from src.models.SevenDayForecast import SevenDayForecast
