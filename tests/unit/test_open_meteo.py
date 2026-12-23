@@ -5,14 +5,18 @@ The API response is simulated so these tests do not need internet access.
 
 import pytest
 
-from src.api import OpenMeteoWX as wx
+from src.api.OpenMeteoWX import OpenMeteoWX
+from src.exceptions.WeatherAPIError import WeatherAPIError
+from unittest.mock import Mock
+
+import requests
 from src.models.CurrentWeather import CurrentWeather
 from src.models.HourlyForecast import HourlyForecast
 from src.models.SevenDayForecast import SevenDayForecast
 
 
 @pytest.fixture
-def sample_weather(monkeypatch):
+def weather_client(monkeypatch):
     """Replace the real API request with predictable test data."""
     data = {
         "current": {
@@ -53,12 +57,13 @@ def sample_weather(monkeypatch):
             "wind_direction_10m_dominant": [180, 190, 200, 210, 220, 230, 240],
         },
     }
-    monkeypatch.setattr(wx, "requestWeatherData", lambda: data)
-    return data
+    client = OpenMeteoWX(long=-81.69, lat=41.50)
+    monkeypatch.setattr(client, "requestWeatherData", lambda: data)
+    return client
 
 
-def test_current_weather_parsing(sample_weather):
-    weather = wx.grabCurrentWeatherData()
+def test_current_weather_parsing(weather_client):
+    weather = weather_client.grabCurrentWeatherData()
 
     assert isinstance(weather, CurrentWeather)
     # Dataclasses compare all their attributes by value.
@@ -75,8 +80,8 @@ def test_current_weather_parsing(sample_weather):
     )
 
 
-def test_hourly_forecast_parsing(sample_weather):
-    forecasts = wx.grabHourlyWeatherData()
+def test_hourly_forecast_parsing(weather_client):
+    forecasts = weather_client.grabHourlyWeatherData()
 
     assert len(forecasts) == 2
     assert all(isinstance(hour, HourlyForecast) for hour in forecasts)
@@ -86,8 +91,8 @@ def test_hourly_forecast_parsing(sample_weather):
     ]
 
 
-def test_seven_day_forecast_parsing(sample_weather):
-    forecasts = wx.grabSevenDayForecast()
+def test_seven_day_forecast_parsing(weather_client):
+    forecasts = weather_client.grabSevenDayForecast()
 
     assert len(forecasts) == 7
     assert all(isinstance(day, SevenDayForecast) for day in forecasts)
@@ -106,10 +111,61 @@ def test_seven_day_forecast_parsing(sample_weather):
     ]
 
 
-def test_repeated_hourly_parsing_does_not_duplicate_forecasts(sample_weather):
-    first = wx.grabHourlyWeatherData()
-    second = wx.grabHourlyWeatherData()
+def test_repeated_hourly_parsing_does_not_duplicate_forecasts(weather_client):
+    first = weather_client.grabHourlyWeatherData()
+    second = weather_client.grabHourlyWeatherData()
 
     assert len(first) == len(second) == 2
     assert first == second
     assert first is not second
+
+
+@pytest.mark.parametrize("lat, lon", [(41.50, -81.69), (29.42, -98.49)])
+def test_request_uses_selected_coordinates(monkeypatch, lat, lon):
+    """Regression test for the previously hardcoded San Antonio coordinates."""
+    response = Mock()
+    response.json.return_value = {"current": {}}
+    get = Mock(return_value=response)
+    monkeypatch.setattr(requests, "get", get)
+
+    client = OpenMeteoWX(long=lon, lat=lat)
+    assert client.requestWeatherData() == {"current": {}}
+
+    get.assert_called_once()
+    args, kwargs = get.call_args
+    assert args[0] == "https://api.open-meteo.com/v1/forecast"
+    assert kwargs["params"]["latitude"] == lat
+    assert kwargs["params"]["longitude"] == lon
+    assert kwargs["params"]["timezone"] == "auto"
+    assert kwargs["params"]["temperature_unit"] == "fahrenheit"
+    assert kwargs["params"]["wind_speed_unit"] == "mph"
+    assert kwargs["params"]["precipitation_unit"] == "inch"
+    assert kwargs["timeout"] == 5
+    response.raise_for_status.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "error_type, message",
+    [
+        (requests.exceptions.HTTPError, "Weather API returned an unsuccessful response."),
+        (requests.exceptions.Timeout, "Request took too long to receive"),
+        (requests.exceptions.ConnectionError, "Internet connection error"),
+        (requests.exceptions.RequestException, "Unexpected Error"),
+    ],
+)
+def test_weather_request_wraps_requests_errors(monkeypatch, error_type, message):
+    original = error_type("simulated error")
+    response = Mock()
+    get = Mock(return_value=response)
+    if error_type is requests.exceptions.HTTPError:
+        response.raise_for_status.side_effect = original
+    else:
+        get.side_effect = original
+    monkeypatch.setattr(requests, "get", get)
+
+    client = OpenMeteoWX(long=-81.69, lat=41.50)
+    with pytest.raises(WeatherAPIError) as exc:
+        client.requestWeatherData()
+
+    assert str(exc.value) == message
+    assert exc.value.__cause__ is original
