@@ -53,19 +53,23 @@ def main():
             search_query = input("Enter City or Zip Code: ")
             locations = weather_service.searchCity(search_query)
 
-            for index, location in enumerate(locations, start=1):
-                print(
-                    f"{index}. {location.city}, "
-                    f"{location.state}, {location.country}"
-                )
+            ##IF MULTIPLE LOCATIONS
+            if len(locations) > 1:
+                for index, location in enumerate(locations, start=1):
+                    print(
+                        f"{index}. {location.city}, "
+                        f"{location.state}, {location.country}"
+                    )
+                while True:
+                    location_choice = int(input("Select location: "))
+                    if 1 <= location_choice <= len(locations):
+                        break
+                    print("Invalid input")
+                selected_location = locations[location_choice - 1]
 
-            while True:
-                location_choice = int(input("Select location: "))
-                if 1 <= location_choice <= len(locations):
-                    break
-                print("Invalid input")
+            else: ##IF ONLY ONE LOCATION
+                selected_location = locations[0]
 
-            selected_location = locations[location_choice - 1]
 
             weather_service.selectLocation(selected_location)
 
