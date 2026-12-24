@@ -96,7 +96,7 @@ def test_seven_day_forecast_parsing(weather_client):
 
     assert len(forecasts) == 7
     assert all(isinstance(day, SevenDayForecast) for day in forecasts)
-    assert [day.getDay() for day in forecasts] == [
+    assert [day.day for day in forecasts] == [
         "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24",
         "2026-12-25", "2026-12-26", "2026-12-27",
     ]
