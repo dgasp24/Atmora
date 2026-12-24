@@ -6,9 +6,9 @@ from src.models.CityLocation import CityLocation
 url = "https://geocoding-api.open-meteo.com/v1/search"
 
 
-def grabCityCoords(cityName) -> CityLocation:
-
-    params = {"name": cityName, "count": 1}
+def grabCityCoords(cityName) -> list[CityLocation]:
+    cityList = []
+    params = {"name": cityName, "count": 10}
     
     try:
         responses = requests.get(url, params=params, timeout=5)
@@ -18,14 +18,16 @@ def grabCityCoords(cityName) -> CityLocation:
 
         if not results:
             raise WeatherAPIError(f"City '{cityName}' could not be found.")
+        
+        for i in range(len(results)):
+            name = results[i]["name"]
+            latitude = results[i]["latitude"]
+            longitude = results[i]["longitude"]
+            country = results[i]["country_code"]
+            state = results[i].get("admin1", "Unknown")
 
-        name = results[0]["name"]
-        latitude = results[0]["latitude"]
-        longitude = results[0]["longitude"]
-        country = results[0]["country_code"]
-        state = results[0].get("admin1", "Unknown")
-
-        return CityLocation(name, latitude, longitude, country, state)
+            cityList.append(CityLocation(name, latitude, longitude, country, state))
+        return cityList
     
     except requests.exceptions.HTTPError as e:
         raise WeatherAPIError("Weather API returned an unsuccessful response.") from e
