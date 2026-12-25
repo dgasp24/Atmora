@@ -2,44 +2,67 @@ from src.exceptions.WeatherAPIError import WeatherAPIError
 from src.services.WeatherService import WeatherService
 
 
-def display_hourly_forecast(hourly_forecasts):
+def display_hourly_forecast(hourly_forecasts, temp):
     for forecast in hourly_forecasts:
+        unit = "°F" if temp == 1 else "°C"
+
+        temperature = forecast.temperature if temp == 1 else forecast.celsius
+        feels_like = forecast.apparent_temperature if temp == 1 else forecast.apparentTempCelsius
+
         print(
-            f"Hour: {forecast.time}, Temperature: {forecast.temperature}\n"
-            f"Feels Like: {forecast.apparent_temperature}, "
-            f"Chance of Precipitation: {forecast.precipitation}%\n"
-            f"Pressure: {forecast.pressure}, Wind Speed: {forecast.windSpeed}\n"
-            f"Wind Direction: {forecast.windDirection}, "
-            f"Wind Gust Speed: {forecast.windGustSpeed}\n"
+            f"Day: {forecast.time}\n"
+            f"Weather: {forecast.weatherDescription}\n"
+            f"Temp: {temperature:.1f}{unit}\n"
+            f"Feels Like: {feels_like:.1f}{unit}\n"
+            f"Avg. Precipitation: {forecast.precipitation}%\n"
+            f"Pressure: {forecast.pressure} hPa\n"
+            f"Wind Speed: {forecast.windSpeed} mph\n"
+            f"Wind Gust: {forecast.windGustSpeed} mph\n"
+            f"Wind Direction: {forecast.windDirection}°\n"
         )
 
 
-def display_seven_day_forecast(daily_forecasts):
+def display_seven_day_forecast(daily_forecasts, temp):
     for forecast in daily_forecasts:
+        unit = "°F" if temp == 1 else "°C"
+
+        max_temp = forecast.maxTemperature if temp == 1 else forecast.celsius
+        min_temp = forecast.minTemperature if temp == 1 else forecast.minCelsius
+        max_feels = forecast.maxFeelsLike if temp == 1 else forecast.maxFeelsCelsius
+        min_feels = forecast.minFeelsLike if temp == 1 else forecast.minFeelsCelsius
+
         print(
-            f"Day: {forecast.day}, Max Temp: {forecast.maxTemperature}, "
-            f"Min Temp: {forecast.minTemperature}\n"
-            f"Max Feels Like: {forecast.maxFeelsLike}, "
-            f"Min Feels Like: {forecast.minFeelsLike}\n"
-            f"Avg. Precipitation: {forecast.avgPrecipitation}%, "
-            f"Pressure: {forecast.pressure}\n"
-            f"Max Wind Speed: {forecast.maxWindSpeed}, "
-            f"Max Wind Gust: {forecast.maxWindGustSpeed}\n"
-            f"Wind Direction: {forecast.windDirection}\n"
+            f"Day: {forecast.day}\n"
+            f"Weather: {forecast.weatherDescription}\n"
+            f"Max Temp: {max_temp:.1f}{unit}, Min Temp: {min_temp:.1f}{unit}\n"
+            f"Max Feels Like: {max_feels:.1f}{unit}, Min Feels Like: {min_feels:.1f}{unit}\n"
+            f"Avg. Precipitation: {forecast.avgPrecipitation}%\n"
+            f"Pressure: {forecast.pressure} hPa\n"
+            f"Max Wind Speed: {forecast.maxWindSpeed} mph\n"
+            f"Max Wind Gust: {forecast.maxWindGustSpeed} mph\n"
+            f"Wind Direction: {forecast.windDirection}°\n"
         )
 
 
-def display_current_weather(weather):
+def display_current_weather(weather, temp):
+    unit = "°F" if temp == 1 else "°C"
+
+    temperature = weather.temperature if temp == 1 else weather.celsius
+    feels_like = (
+        weather.apparent_temperature if temp == 1 else weather.apparentTempCelsius
+    )
+
     print(
         f"CURRENT WEATHER\n"
-        f"Hour: {weather.time}, "
-        f"Temperature: {weather.temperature}\n"
-        f"Feels Like: {weather.apparent_temperature}, "
+        f"Hour: {weather.time}\n"
+        f"Weather: {weather.weatherDescription}\n"
+        f"Temperature: {temperature:.1f}{unit}\n"
+        f"Feels Like: {feels_like:.1f}{unit}\n"
         f"Chance of Precipitation: {weather.precipitation}%\n"
-        f"Pressure: {weather.pressure}, "
-        f"Wind Speed: {weather.windSpeed}\n"
-        f"Wind Direction: {weather.windDirection}, "
-        f"Wind Gust Speed: {weather.windGustSpeed}\n"
+        f"Pressure: {weather.pressure} hPa\n"
+        f"Wind Speed: {weather.windSpeed} mph\n"
+        f"Wind Gust Speed: {weather.windGustSpeed} mph\n"
+        f"Wind Direction: {weather.windDirection}°\n"
     )
 
 
@@ -49,8 +72,8 @@ def main():
     while True:
         try:
             print("WEATHER APPLICATION\n===================")
-
-            search_query = input("Enter City or Zip Code: ")
+            temp = int(input("Select temperature:\n1. F \n2. C\n"))
+            search_query = input("Enter City or Zip Code: \n")
             locations = weather_service.searchCity(search_query)
 
             ##IF MULTIPLE LOCATIONS
@@ -61,7 +84,7 @@ def main():
                         f"{location.state}, {location.country}"
                     )
                 while True:
-                    location_choice = int(input("Select location: "))
+                    location_choice = int(input("Select location: \n"))
                     if 1 <= location_choice <= len(locations):
                         break
                     print("Invalid input")
@@ -70,38 +93,40 @@ def main():
             else: ##IF ONLY ONE LOCATION
                 selected_location = locations[0]
 
-
             weather_service.selectLocation(selected_location)
 
-            print(selected_location.full_name)
+            while True:
 
-            menu_choice = int(input(
-                "Which would you like to do?\n"
-                "1. Hourly\n"
-                "2. 7 Day\n"
-                "3. Current\n"
-                "4. Exit\n"
-            ))
+                print(selected_location.full_name)
 
-            match menu_choice:
-                case 1:
-                    hourly_forecasts = weather_service.loadHourlyForecast()
-                    display_hourly_forecast(hourly_forecasts)
+                menu_choice = int(input(
+                    "Which would you like to do?\n"
+                    "1. Hourly\n"
+                    "2. 7 Day\n"
+                    "3. Current\n"
+                    "4. Exit\n"
+                ))
 
-                case 2:
-                    daily_forecasts = weather_service.loadSevenDayForecast()
-                    display_seven_day_forecast(daily_forecasts)
+                match menu_choice:
+                    case 1:
+                        hourly_forecasts = weather_service.loadHourlyForecast()
+                        display_hourly_forecast(hourly_forecasts, temp)
 
-                case 3:
-                    current_weather = weather_service.loadCurrentWeather()
-                    display_current_weather(current_weather)
+                    case 2:
+                        daily_forecasts = weather_service.loadSevenDayForecast()
+                        display_seven_day_forecast(daily_forecasts, temp)
 
-                case 4:
-                    break
+                    case 3:
+                        current_weather = weather_service.loadCurrentWeather()
+                        display_current_weather(current_weather, temp)
 
-                case _:
-                    print("Invalid input")
+                    case 4:
+                        break
 
+                    case _:
+                        print("Invalid input")
+
+            break
         except WeatherAPIError as e:
             print(f"\n{e}")
 
