@@ -1,4 +1,5 @@
 from typing import Any
+import time
 
 import requests
 
@@ -24,45 +25,65 @@ weatherMetrics = [
     "wind_gusts_10m",
 ]
 
+
 class OpenMeteoWX:
 
     def __init__(self, long: float, lat: float):
         self.long = long
         self.lat = lat
+        self.weatherDataCache = None
+        self.lastRequestTime = None
+        self.cacheTTL = 900
 
     
-    def requestWeatherData(self) -> Any | None:
+    def requestWeatherData(self) -> dict[str, Any]:
 
-    
-        params: dict[str, Any] = {
-            "latitude": self.lat,
-            "longitude": self.long,
-            "daily": [
-                "weather_code",
-                "precipitation_probability_mean",
-                "temperature_2m_min",
-                "temperature_2m_max",
-                "apparent_temperature_max",
-                "apparent_temperature_min",
-                "wind_speed_10m_max",
-                "wind_gusts_10m_max",
-                "wind_direction_10m_dominant",
-                "pressure_msl_mean",
-            ],
-            "hourly": weatherMetrics,
-            "current": weatherMetrics,
-            "models": model,
-            "timezone": "auto",
-            "wind_speed_unit": wind_unit,
-            "temperature_unit": temperature_unit,
-            "precipitation_unit": precipitation_unit,
-        }
-    
         try:
-            responses = requests.get(url, params=params, timeout= 5)
+            ##IF CACHED AND THE TIME HAS NOT SURPASSED 15 MIN
+            if (self.weatherDataCache is not None
+                and self.lastRequestTime is not None
+                and time.monotonic() - self.lastRequestTime < self.cacheTTL):
+
+                print("USING CACHED DATA")
+                return self.weatherDataCache
+
+            params: dict[str, Any] = {
+                "latitude": self.lat,
+                "longitude": self.long,
+                "daily": [
+                    "weather_code",
+                    "precipitation_probability_mean",
+                    "temperature_2m_min",
+                    "temperature_2m_max",
+                    "apparent_temperature_max",
+                    "apparent_temperature_min",
+                    "wind_speed_10m_max",
+                    "wind_gusts_10m_max",
+                    "wind_direction_10m_dominant",
+                    "pressure_msl_mean",
+                ],
+                "hourly": weatherMetrics,
+                "current": weatherMetrics,
+                "models": model,
+                "timezone": "auto",
+                "wind_speed_unit": wind_unit,
+                "temperature_unit": temperature_unit,
+                "precipitation_unit": precipitation_unit,
+            }
+
+            print("Requesting Data")
+
+            ##REQUESTING DATA
+            responses = requests.get(url, params=params, timeout=5)
             responses.raise_for_status()
             weather_data = responses.json()
+
+            ##CACHING DATA AND TIME WHEN CACHED
+            self.weatherDataCache = weather_data
+            self.lastRequestTime = time.monotonic()
+
             return weather_data
+
         except requests.exceptions.HTTPError as e:
             raise WeatherAPIError("Weather API returned an unsuccessful response.") from e
         except requests.exceptions.Timeout as e:
@@ -77,7 +98,9 @@ class OpenMeteoWX:
     
     def grabHourlyWeatherData(self) -> list[HourlyForecast]:
         hourlyForecastList = []
+
         weatherData = self.requestWeatherData()
+            
         weatherHourly = weatherData["hourly"] #PARSES TO THE MAIN DATA
     
         for i in range(len(weatherHourly['time'])):
@@ -96,8 +119,9 @@ class OpenMeteoWX:
         return hourlyForecastList
     
     def grabCurrentWeatherData(self) -> CurrentWeather:
-    
+
         weatherData = self.requestWeatherData()
+            
         currentWeather = weatherData["current"] #PARSES TO THE MAIN DATA
     
         time = currentWeather['time']
@@ -114,7 +138,9 @@ class OpenMeteoWX:
     
     def grabSevenDayForecast(self) -> list[SevenDayForecast]:
         sevenDayForecastList = []
+
         weatherData = self.requestWeatherData()
+            
         sevenDayForecast = weatherData["daily"]
     
         for i in range(len(sevenDayForecast['time'])):
