@@ -8,7 +8,7 @@ url = "https://geocoding-api.open-meteo.com/v1/search"
 
 def grabCityCoords(cityName) -> list[CityLocation]:
     cityList = []
-    params = {"name": cityName, "count": 10}
+    params = {"name": cityName, "count": 100}
     
     try:
         responses = requests.get(url, params=params, timeout=5)
